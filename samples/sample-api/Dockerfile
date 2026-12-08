@@ -10,6 +10,7 @@ RUN dotnet publish SimpleApi/SimpleApi.csproj --configuration Release --no-resto
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS final
 WORKDIR /app
+RUN apk upgrade --no-cache
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     DOTNET_RUNNING_IN_CONTAINER=true
 COPY --from=build /app/publish .
