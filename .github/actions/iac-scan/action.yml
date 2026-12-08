@@ -134,12 +134,30 @@ runs:
           artifacts/security/workload.yaml
         if-no-files-found: error
         retention-days: 30
-    - name: Upload IaC SARIF
-      if: always() && inputs.upload-sarif == 'true' && hashFiles('artifacts/security/checkov-*.sarif') != ''
+    - name: Upload Checkov directory SARIF
+      if: always() && inputs.upload-sarif == 'true' && hashFiles('artifacts/security/checkov-directory.sarif') != ''
       uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066
       with:
-        sarif_file: artifacts/security
-        category: checkov-iac
+        sarif_file: artifacts/security/checkov-directory.sarif
+        category: checkov-directory
+    - name: Upload Checkov Kubernetes SARIF
+      if: always() && inputs.upload-sarif == 'true' && hashFiles('artifacts/security/checkov-kubernetes.sarif') != ''
+      uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066
+      with:
+        sarif_file: artifacts/security/checkov-kubernetes.sarif
+        category: checkov-kubernetes
+    - name: Upload Checkov Dockerfile SARIF
+      if: always() && inputs.upload-sarif == 'true' && hashFiles('artifacts/security/checkov-dockerfile.sarif') != ''
+      uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066
+      with:
+        sarif_file: artifacts/security/checkov-dockerfile.sarif
+        category: checkov-dockerfile
+    - name: Upload Checkov GitHub workflows SARIF
+      if: always() && inputs.upload-sarif == 'true' && hashFiles('artifacts/security/checkov-workflows.sarif') != ''
+      uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066
+      with:
+        sarif_file: artifacts/security/checkov-workflows.sarif
+        category: checkov-workflows
     - name: Run optional shared Snyk IaC gate
       id: snyk
       if: always() && inputs.enable-snyk == 'true'

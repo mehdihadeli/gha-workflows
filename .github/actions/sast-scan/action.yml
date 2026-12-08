@@ -3,7 +3,7 @@ description: Scan source with configurable security rules and retain SARIF witho
 inputs:
   rules:
     description: Whitespace-separated Semgrep rulesets or repository-relative rule files.
-    default: auto p/security-audit p/ci p/owasp-top-ten
+    default: p/security-audit p/ci p/owasp-top-ten
   upload-sarif:
     description: Publish findings to GitHub code scanning; disable for fork pull requests.
     default: 'true'

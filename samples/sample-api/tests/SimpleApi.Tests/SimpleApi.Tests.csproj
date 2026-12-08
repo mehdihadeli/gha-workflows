@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -17,5 +16,4 @@
   <ItemGroup>
     <ProjectReference Include="..\..\SimpleApi\SimpleApi.csproj" />
   </ItemGroup>
-
 </Project>
