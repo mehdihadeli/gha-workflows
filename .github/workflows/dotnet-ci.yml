@@ -260,7 +260,7 @@ jobs:
   pre-build-gate:
     name: Pre-Build Security Gate
     needs: [quality, secret-scan, sast-scan, sca-scan, iac-scan, codeql]
-    if: always()
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -478,7 +478,7 @@ jobs:
   security-gate:
     name: Release Security Gate
     needs: [quality, secret-scan, sast-scan, sca-scan, iac-scan, codeql, pre-build-gate, build-test, sonar, sca-scan-app, calculate-version, image-build, container-security, supply-chain-security]
-    if: always()
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

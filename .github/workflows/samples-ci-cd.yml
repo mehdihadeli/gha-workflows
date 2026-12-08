@@ -1,4 +1,4 @@
-name: Samples .NET CI/CD
+name: sample-api ci/cd
 
 on:
   push:
