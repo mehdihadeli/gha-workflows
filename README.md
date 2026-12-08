@@ -12,6 +12,8 @@ This repository contains delivery automation. The companion .NET sample supplies
 | [Architecture](docs/architecture.md) | Execution model, candidate identity, trust boundaries, credentials, and networking |
 | [Pipelines](docs/pipelines.md) | Job dependencies, event/runner policy, gates, outputs, evidence, and troubleshooting |
 | [GitOps](docs/gitops.md) | Target preparation, digest promotion, exact deployment validation, approvals, and guarded recovery |
+| [Reusable workflows](docs/workflows/README.md) | Inputs, secrets, outputs, and usage for `dotnet-ci` and `dotnet-cd` |
+| [Composite actions](docs/actions/README.md) | One guide per composite action: inputs, outputs, usage, and notes |
 | [Roadmap](docs/ROADMAP.md) | Implemented baseline, installation-specific rollout checks, and proposed extensions |
 
 This README holds the detailed action and consumer contracts. Workflow and action source remains authoritative.

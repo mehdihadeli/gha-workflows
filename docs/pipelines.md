@@ -8,7 +8,7 @@ CI requires `project`. Set `publish-project` when that input is a solution, conf
 
 The caller must allow the permissions requested by reusable jobs, including `contents: read`, `actions: read`, `pull-requests: read`, `security-events: write`, `packages: write`, `id-token: write`, and `attestations: write`. Jobs reduce their effective permissions. CodeQL requires a public repository or the applicable private-repository security entitlement.
 
-Call the published workflows at `mehdihadeli/gha-workflows/.github/workflows/dotnet-ci.yml@<catalog-commit>` and `mehdihadeli/gha-workflows/.github/workflows/dotnet-cd.yml@<catalog-commit>`. Set `catalog-ref` to that same commit and configure the exact signing identity. The current `main` defaults are bootstrap settings, not immutable production references. For complete inputs and secret mappings, see the [README](../README.md).
+Call the published workflows at `mehdihadeli/gha-workflows/.github/workflows/dotnet-ci.yml@<catalog-commit>` and `mehdihadeli/gha-workflows/.github/workflows/dotnet-cd.yml@<catalog-commit>`. Set `catalog-ref` to that same commit and configure the exact signing identity. The current `main` defaults are bootstrap settings, not immutable production references. For complete inputs and secret mappings, see the [workflow guides](workflows/README.md) and the [README](../README.md). Each composite action has its own guide in [docs/actions](actions/README.md).
 
 ## Event and runner policy
 

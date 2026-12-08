@@ -1,6 +1,8 @@
 # GitOps deployment and recovery
 
-The delivery workflow writes a verified image digest to a separate desired-state repository. Argo CD pulls that repository and reconciles Kubernetes. GitHub Actions does not run `kubectl apply`, request an Argo administrator token, or call an imperative Argo rollback.
+The default `deploy-target: gitops` writes a verified image digest to a separate desired-state repository. Argo CD pulls that repository and reconciles Kubernetes. In that default path GitHub Actions does not run `kubectl apply`, request an Argo administrator token, or call an imperative Argo rollback.
+
+The optional `deploy-target: aks` is an explicit opt-in exception: GitHub Actions logs in to Azure with OIDC and patches the verified image on one AKS deployment with `kubectl set image`, then waits for `rollout status`. It does not apply manifests. Only one target is active per run. See [AKS deployment target](#aks-deployment-target).
 
 Read [architecture](architecture.md) for trust boundaries and [pipelines](pipelines.md) for the CI/CD job sequence.
 
@@ -34,11 +36,48 @@ The companion sample initializes the GitOps repository from its deployment manif
 | `manifest-path`, `image-key` | Existing overlay file and unique image entry |
 | `catalog-ref`, `signing-identity` | Catalog checkout and exact reusable signing workflow certificate identity |
 | `environment` | GitHub approval boundary; does not automatically select a manifest or create an Argo Application |
+| `deploy-target` | `gitops` (default) or `aks`; selects exactly one deployment path |
+| secret `azure-client-id` | Entra application client ID for OIDC login; used only when `deploy-target: aks` |
 | `version` | Optional display metadata, never used to reconstruct an image |
 
 Invoke CD as a dependent job in the same application run after CI returns a non-empty signed image. CD preparation compares source metadata against that run and rejects mutable images, mismatched repositories, unsupported source refs, and invalid SHA/digest shapes.
 
 For custom registries, supply explicit credentials. Registry strings are hostnames, optionally with a port, not URLs. Image names are registry-relative paths. Kubernetes pull authentication and Argo Git read authentication are provisioned separately from CI/CD secrets.
+
+## AKS deployment target
+
+Set `deploy-target: aks` on the CD call to deploy directly to AKS instead of the GitOps repository. The `deploy` job then runs `Azure/aks-set-context@v5.0.1` (with `use-kubelogin: 'true'`, `admin: 'false'`), `azure/use-kubelogin@v1.2`, and `azure/setup-kubectl@v4`, followed by `kubectl set image` with the verified digest and `kubectl rollout status`. The image is the only change; no manifests are read from the caller repository.
+
+The GitOps write, Argo observer, and guarded rollback steps are skipped.
+
+Configuration is read from the calling repository's GitHub settings. Use repository or environment variables for non-secret values and the secret only for the client ID.
+
+| Name | Kind | Example | Purpose |
+| --- | --- | --- | --- |
+| `AZURE_TENANT_ID` | variable | Entra tenant GUID | OIDC login tenant |
+| `AZURE_SUBSCRIPTION_ID` | variable | Subscription GUID | Subscription that contains the cluster |
+| `AZURE_CLIENT_ID` | secret | App registration client ID | Passed to CD as `azure-client-id` |
+| `AKS_RESOURCE_GROUP` | variable | `rg-aks-sample` | Resource group of the cluster |
+| `AKS_CLUSTER_NAME` | variable | `aks-sample` | AKS cluster name |
+| `AKS_NAMESPACE` | variable | `simple-api` | Namespace of the workload |
+| `AKS_DEPLOYMENT` | variable | `simple-api` | Kubernetes Deployment whose image is updated |
+| `AKS_CONTAINER` | variable | `simple-api` | Container name inside that Deployment; must match the manifest |
+
+Setup steps:
+
+1. Create a Microsoft Entra application and service principal. Add a federated credential for this repository and the GitHub environment (subject `repo:<owner>/<repo>:environment:<name>`, issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`).
+2. Grant that service principal a role scoped to the cluster or namespace, such as Azure Kubernetes Service RBAC Writer for the target namespace. Keep it off other namespaces. Read access to the cluster resource is also needed for `aks-set-context`.
+3. Add the variables and secret above. Use the same GitHub environment as the approval boundary when you need different values per environment.
+4. Set `deploy-target: aks` in the caller. Keep `deploy-target: gitops` for the Argo path. Setting both is not supported.
+
+Trade-offs and limits:
+
+- There is no GitOps commit audit trail and no Argo drift detection or self-healing for this target.
+- `enable-rollback` is rejected for `aks`. Recover by promoting a previous digest through a new run.
+- `validate-deployment` runs smoke tests against `application-url` only. The Argo observer, `argocd-*` inputs, and runtime revision evidence are not used.
+- The deploy job requests `id-token: write` for OIDC. Only the AKS login step uses it.
+- AAD-enabled clusters need `kubelogin`; `azure/use-kubelogin` installs it and `aks-set-context` uses it for the kubeconfig.
+- The Deployment's manifest in the cluster is not updated; only its image changes, so a later GitOps or manual apply can revert it.
 
 ## Verification and promotion
 

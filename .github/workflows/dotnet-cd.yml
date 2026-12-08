@@ -46,6 +46,10 @@ on:
       environment:
         type: string
         default: local
+      deploy-target:
+        description: gitops (Argo CD via GitOps repo) or aks (patches the image with kubectl set image).
+        type: string
+        default: gitops
       runner:
         type: string
         default: ubuntu-latest
@@ -106,6 +110,9 @@ on:
         required: true
       argocd-token:
         required: false
+      azure-client-id:
+        description: Entra app client ID for OIDC login; required only when deploy-target is aks.
+        required: false
       slack-webhook-url:
         description: Optional Slack incoming webhook for deployment failure notifications.
         required: false
@@ -155,6 +162,15 @@ jobs:
           ARGOCD_SERVER: ${{ inputs.argocd-server }}
           ARGOCD_TOKEN: ${{ secrets.argocd-token }}
           APPLICATION_URL: ${{ inputs.application-url }}
+          DEPLOY_TARGET: ${{ inputs.deploy-target }}
+          AZURE_CLIENT_ID: ${{ secrets.azure-client-id }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          AKS_RESOURCE_GROUP: ${{ vars.AKS_RESOURCE_GROUP }}
+          AKS_CLUSTER_NAME: ${{ vars.AKS_CLUSTER_NAME }}
+          AKS_NAMESPACE: ${{ vars.AKS_NAMESPACE }}
+          AKS_DEPLOYMENT: ${{ vars.AKS_DEPLOYMENT }}
+          AKS_CONTAINER: ${{ vars.AKS_CONTAINER }}
         run: |
           [[ "$SOURCE_REVISION" == "$EXPECTED_REVISION" && "$SOURCE_REVISION" =~ ^[a-f0-9]{40}$ ]]
           [[ "$SOURCE_REF" == "$EXPECTED_REF" ]]
@@ -169,8 +185,21 @@ jobs:
             echo '::error::Runtime scanners and rollback require validate-deployment=true.' >&2
             exit 1
           fi
-          if [[ "$VALIDATE_DEPLOYMENT" == true && ( -z "$ARGOCD_SERVER" || -z "$ARGOCD_TOKEN" || -z "$APPLICATION_URL" ) ]]; then
+          [[ "$DEPLOY_TARGET" == gitops || "$DEPLOY_TARGET" == aks ]]
+          if [[ "$DEPLOY_TARGET" == aks && "$ENABLE_ROLLBACK" == true ]]; then
+            echo '::error::Rollback is supported only for deploy-target=gitops.' >&2
+            exit 1
+          fi
+          if [[ "$DEPLOY_TARGET" == gitops && "$VALIDATE_DEPLOYMENT" == true && ( -z "$ARGOCD_SERVER" || -z "$ARGOCD_TOKEN" || -z "$APPLICATION_URL" ) ]]; then
             echo '::error::Deployment validation requires argocd-server, argocd-token and application-url.' >&2
+            exit 1
+          fi
+          if [[ "$DEPLOY_TARGET" == aks && ( -z "$AZURE_CLIENT_ID" || -z "$AZURE_TENANT_ID" || -z "$AZURE_SUBSCRIPTION_ID" || -z "$AKS_RESOURCE_GROUP" || -z "$AKS_CLUSTER_NAME" || -z "$AKS_NAMESPACE" || -z "$AKS_DEPLOYMENT" || -z "$AKS_CONTAINER" ) ]]; then
+            echo '::error::deploy-target=aks requires secret azure-client-id and the AZURE_* and AKS_* variables.' >&2
+            exit 1
+          fi
+          if [[ "$DEPLOY_TARGET" == aks && "$VALIDATE_DEPLOYMENT" == true && -z "$APPLICATION_URL" ]]; then
+            echo '::error::AKS deployment validation requires application-url.' >&2
             exit 1
           fi
 
@@ -221,13 +250,15 @@ jobs:
     permissions:
       contents: read
       packages: read
+      id-token: write
     outputs:
       revision: ${{ steps.promote.outputs.revision }}
-      status: ${{ steps.promote.outputs.status }}
+      status: ${{ steps.promote.outputs.status || steps.aks.outputs.status }}
     steps:
       - *catalog
       - uses: ./.catalog/.github/actions/promote-gitops
         id: promote
+        if: inputs.deploy-target == 'gitops'
         with:
           image: ${{ needs.verify.outputs.image }}
           registry: ${{ inputs.registry }}
@@ -243,14 +274,55 @@ jobs:
           image-key: ${{ inputs.image-key }}
           username: ${{ inputs.username }}
           token: ${{ secrets.gitops-token }}
+      - name: Log in to Azure
+        if: inputs.deploy-target == 'aks'
+        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
+        with:
+          client-id: ${{ secrets.azure-client-id }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Set AKS cluster context
+        if: inputs.deploy-target == 'aks'
+        uses: Azure/aks-set-context@883bdc8d8d1d0fd87e66cc4ba6f0b618f9eb5281 # v5.0.1
+        with:
+          resource-group: ${{ vars.AKS_RESOURCE_GROUP }}
+          cluster-name: ${{ vars.AKS_CLUSTER_NAME }}
+          subscription: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          admin: 'false'
+          use-kubelogin: 'true'
+      - name: Set up kubelogin
+        if: inputs.deploy-target == 'aks'
+        uses: azure/use-kubelogin@76597ae0fcbaace21b05e13a2cbf8daee2c6e820 # v1.2
+        with:
+          kubelogin-version: 'v0.0.24'
+      - name: Set up kubectl
+        if: inputs.deploy-target == 'aks'
+        uses: azure/setup-kubectl@776406bce94f63e41d621b960d78ee25c8b76ede # v4
+      - name: Set image on AKS deployment
+        id: aks
+        if: inputs.deploy-target == 'aks'
+        shell: bash
+        env:
+          IMAGE: ${{ inputs.image }}
+          NAMESPACE: ${{ vars.AKS_NAMESPACE }}
+          DEPLOYMENT: ${{ vars.AKS_DEPLOYMENT }}
+          CONTAINER: ${{ vars.AKS_CONTAINER }}
+        run: |
+          set -euo pipefail
+          kubectl -n "$NAMESPACE" set image "deployment/$DEPLOYMENT" "$CONTAINER=$IMAGE"
+          kubectl -n "$NAMESPACE" rollout status "deployment/$DEPLOYMENT" --timeout=5m
+          echo 'status=promoted' >> "$GITHUB_OUTPUT"
       - name: Report promotion-only mode
-        if: '!inputs.validate-deployment'
+        if: inputs.deploy-target == 'gitops' && !inputs.validate-deployment
         run: echo '::notice::Desired state promoted only. Argo readiness and runtime checks are disabled; deployment success is not claimed.'
+      - name: Report AKS deployment without validation
+        if: inputs.deploy-target == 'aks' && !inputs.validate-deployment
+        run: echo '::notice::AKS rollout completed. Smoke and runtime checks are disabled; validation is not claimed.'
 
   wait-sync:
     name: Wait for Argo CD Sync
     needs: deploy
-    if: inputs.validate-deployment && needs.deploy.outputs.status != 'stale' && needs.deploy.outputs.revision != ''
+    if: inputs.deploy-target == 'gitops' && inputs.validate-deployment && needs.deploy.outputs.status != 'stale' && needs.deploy.outputs.revision != ''
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     permissions:
@@ -280,7 +352,8 @@ jobs:
 
   smoke-tests:
     name: Smoke Tests
-    needs: wait-sync
+    needs: [deploy, wait-sync]
+    if: always() && !cancelled() && inputs.validate-deployment && needs.deploy.result == 'success' && (inputs.deploy-target == 'aks' || needs.wait-sync.result == 'success')
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 10
     permissions:
@@ -348,7 +421,7 @@ jobs:
   runtime:
     name: Deployment Validation Gate
     needs: [prepare, verify, deploy, wait-sync, smoke-tests, load, dast]
-    if: always() && inputs.validate-deployment && needs.deploy.result == 'success' && needs.deploy.outputs.status != 'stale' && needs.deploy.outputs.revision != ''
+    if: always() && inputs.validate-deployment && needs.deploy.result == 'success' && needs.deploy.outputs.status != 'stale' && (inputs.deploy-target == 'aks' || needs.deploy.outputs.revision != '')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -360,7 +433,7 @@ jobs:
       - uses: ./.catalog/.github/actions/pipeline-evidence
         with:
           stage-results: ${{ toJSON(needs) }}
-          required-jobs: prepare,verify,deploy,wait-sync,smoke-tests${{ inputs.enable-k6 && ',load' || '' }}${{ inputs.enable-zap && ',dast' || '' }}
+          required-jobs: prepare,verify,deploy${{ inputs.deploy-target == 'gitops' && ',wait-sync' || '' }},smoke-tests${{ inputs.enable-k6 && ',load' || '' }}${{ inputs.enable-zap && ',dast' || '' }}
           name: deployment-gate-evidence-${{ inputs.environment }}
           source-revision: ${{ inputs.source-revision }}
           image: ${{ inputs.image }}
@@ -373,7 +446,7 @@ jobs:
     name: Rollback
     needs: [deploy, wait-sync, smoke-tests, load, dast, runtime]
     if: >-
-      !cancelled() && inputs.enable-rollback && inputs.validate-deployment &&
+      !cancelled() && inputs.deploy-target == 'gitops' && inputs.enable-rollback && inputs.validate-deployment &&
       needs.deploy.result == 'success' && needs.deploy.outputs.status == 'promoted' &&
       (needs.wait-sync.result == 'failure' || needs.smoke-tests.result == 'failure' ||
       needs.load.result == 'failure' || needs.dast.result == 'failure' || needs.runtime.result == 'failure')
