@@ -568,10 +568,12 @@ jobs:
           ENABLE_SONAR: ${{ inputs.enable-sonar }}
           VERSION: ${{ needs.calculate-version.outputs.version }}
           RELEASE_ENVIRONMENT: ${{ needs.calculate-version.outputs.environment }}
+          SBOM_TOOL: ${{ inputs.sbom-generator == 'syft' && 'Anchore Syft' || 'Aqua Trivy' }}
         run: |
           printf '## 🛡️ DevSecOps Shift-Left Quality Gate Scorecard\n\n' >> "$GITHUB_STEP_SUMMARY"
           printf '| Quality Gate | Tool | Target | Status | Enforced Policy |\n|:---|:---|:---|:---|:---|\n' >> "$GITHUB_STEP_SUMMARY"
           while IFS='|' read -r gate tool target policy job; do
+            tool="${tool/__SBOM_TOOL__/$SBOM_TOOL}"
             result="$(jq -r --arg job "$job" '.[$job].result // "unknown"' <<< "$STAGES")"
             case "$result" in
               success)
@@ -596,7 +598,7 @@ jobs:
           Dependency SCA|Aqua Trivy|Manifests and Lockfiles|HIGH and CRITICAL findings|sca-scan
           IaC Hardening|Checkov / optional Snyk|Rendered Kubernetes, Dockerfile and Workflows|Configured policies and reviewed exceptions|iac-scan
           Container Security|Trivy / Grype / optional Snyk|Immutable Candidate Image|HIGH and CRITICAL findings|container-security
-          Supply Chain (SBOM)|${{ inputs.sbom-generator == 'syft' && 'Anchore Syft' || 'Aqua Trivy' }}|Candidate Image|CycloneDX, SPDX JSON and inventory|supply-chain-security
+          Supply Chain (SBOM)|__SBOM_TOOL__|Candidate Image|CycloneDX, SPDX JSON and inventory|supply-chain-security
           Integrity Signing|Sigstore Cosign / GitHub|Image Digest and Attestations|Exact GitHub OIDC identity, SBOM attestation and provenance|release
           GATES
           printf '\n- **Snyk enabled:** %s\n- **Sonar enabled:** %s\n' "$ENABLE_SNYK" "$ENABLE_SONAR" >> "$GITHUB_STEP_SUMMARY"

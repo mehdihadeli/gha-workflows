@@ -30,7 +30,12 @@ jobs:
       build-context: samples/sample-api
       iac-directory: samples/gitops-demo/environments/local
       runner: ubuntu-latest
-    secrets: inherit
+    secrets:
+      registry-token: ${{ secrets.REGISTRY_TOKEN }}
+      gitleaks-license: ${{ secrets.GITLEAKS_LICENSE }}
+      snyk-token: ${{ secrets.SNYK_TOKEN }}
+      sonar-token: ${{ secrets.SONAR_TOKEN }}
+      dependency-track-api-key: ${{ secrets.DEPENDENCY_TRACK_API_KEY }}
 
   cd:
     name: Samples CD
@@ -47,4 +52,8 @@ jobs:
       environment: local
       runner: ubuntu-latest
       validate-deployment: false
-    secrets: inherit
+    secrets:
+      registry-token: ${{ secrets.REGISTRY_TOKEN }}
+      gitops-token: ${{ secrets.GITOPS_TOKEN }}
+      argocd-token: ${{ secrets.ARGOCD_TOKEN }}
+      slack-webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
