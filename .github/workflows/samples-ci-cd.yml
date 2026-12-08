@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   ci:
-    name: Samples CI
+    name: sample-api-ci
     uses: ./.github/workflows/dotnet-ci.yml
     with:
       project: samples/sample-api/SimpleApi/SimpleApi.csproj
@@ -38,7 +38,7 @@ jobs:
       dependency-track-api-key: ${{ secrets.DEPENDENCY_TRACK_API_KEY }}
 
   cd:
-    name: Samples CD
+    name: sample-api-cd
     needs: ci
     if: needs.ci.outputs.image != ''
     uses: ./.github/workflows/dotnet-cd.yml
