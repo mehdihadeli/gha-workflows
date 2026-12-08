@@ -48,7 +48,7 @@ on:
         default: local
       runner:
         type: string
-        default: arc-devsecops
+        default: ubuntu-latest
       catalog-ref:
         type: string
         default: main

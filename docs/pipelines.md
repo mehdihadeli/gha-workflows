@@ -4,7 +4,7 @@ This guide documents the jobs owned by [reusable CI](../.github/workflows/dotnet
 
 ## Caller contract
 
-CI requires `project`. Set `publish-project` when that input is a solution, configure test projects explicitly, and commit dependency lock files. Defaults include SDK `10.0.x`, Dockerfile `Dockerfile`, platform `linux/amd64`, registry `ghcr.io`, runner `arc-devsecops`, and IaC overlay `deployments/gitops/environments/local`.
+CI requires `project`. Set `publish-project` when that input is a solution, configure test projects explicitly, and commit dependency lock files. Defaults include SDK `10.0.x`, Dockerfile `Dockerfile`, platform `linux/amd64`, registry `ghcr.io`, runner `ubuntu-latest`, and IaC overlay `deployments/gitops/environments/local`.
 
 The caller must allow the permissions requested by reusable jobs, including `contents: read`, `actions: read`, `pull-requests: read`, `security-events: write`, `packages: write`, `id-token: write`, and `attestations: write`. Jobs reduce their effective permissions. CodeQL requires a public repository or the applicable private-repository security entitlement.
 
@@ -49,7 +49,7 @@ Source jobs run independently in parallel. After build/test, Sonar, application 
 Source: [`.github/workflows/dotnet-ci.yml`](../.github/workflows/dotnet-ci.yml)
 
 ```yaml title=".github/workflows/dotnet-ci.yml"
-  release:
+  image-push:
     name: Image Publication, Signing & Attestation
     needs: [security-gate, image-build, calculate-version]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && needs.calculate-version.outputs.environment != 'none'
@@ -64,7 +64,7 @@ Source: [`.github/workflows/dotnet-ci.yml`](../.github/workflows/dotnet-ci.yml)
       image: ${{ steps.complete.outputs.image }}
 ```
 
-The release job requires the gate and candidate/version outputs, checks the original event/ref, and uses the configured runner. Its `image` output is assigned only after publication, signing, attestation, and provenance complete.
+The image-push job requires the gate and candidate/version outputs, checks the original event/ref, and uses the configured runner. Its `image` output is assigned only after publication, signing, attestation, and provenance complete.
 
 ## Version and image contract
 

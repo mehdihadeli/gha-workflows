@@ -64,7 +64,7 @@ on:
         default: true
         type: boolean
       runner:
-        default: arc-devsecops
+        default: ubuntu-latest
         type: string
       catalog-ref:
         default: main
@@ -109,7 +109,7 @@ on:
     outputs:
       image:
         description: Signed and verified immutable image; empty outside eligible main/tag push releases.
-        value: ${{ jobs.release.outputs.image }}
+        value: ${{ jobs.image-push.outputs.image }}
       version:
         description: Calculated release version; empty for non-release refs.
         value: ${{ jobs.calculate-version.outputs.version }}
@@ -490,7 +490,7 @@ jobs:
           name: security-gate-evidence
           configuration: ${{ toJSON(inputs) }}
 
-  release:
+  image-push:
     name: Image Publication, Signing & Attestation
     needs: [security-gate, image-build, calculate-version]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && needs.calculate-version.outputs.environment != 'none'
@@ -514,7 +514,7 @@ jobs:
         with:
           name: sbom-image
           path: artifacts/security
-      - id: publish
+      - id: push-docker-image
         uses: ./.catalog/.github/actions/docker-image-push
         with:
           tag: ${{ needs.image-build.outputs.tag }}
@@ -526,7 +526,7 @@ jobs:
           publish-latest: ${{ needs.calculate-version.outputs.environment == 'production' }}
       - uses: ./.catalog/.github/actions/image-signer
         with:
-          image-ref: ${{ steps.publish.outputs.image }}
+          image-ref: ${{ steps.push-docker-image.outputs.image }}
           registry: ${{ inputs.registry }}
           image-name: ${{ inputs.image-name || github.repository }}
           enable-attestation: 'true'
@@ -537,17 +537,17 @@ jobs:
           signing-identity: ${{ inputs.signing-identity }}
       - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
         with:
-          subject-name: ${{ steps.publish.outputs.repository }}
-          subject-digest: ${{ steps.publish.outputs.digest }}
+          subject-name: ${{ steps.push-docker-image.outputs.repository }}
+          subject-digest: ${{ steps.push-docker-image.outputs.digest }}
           push-to-registry: true
       - id: complete
         env:
-          IMAGE: ${{ steps.publish.outputs.image }}
+          IMAGE: ${{ steps.push-docker-image.outputs.image }}
         run: echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
   devsecops-scorecard:
     name: DevSecOps Quality Gate Scorecard
-    needs: [quality, secret-scan, sast-scan, sca-scan, iac-scan, codeql, pre-build-gate, build-test, sonar, sca-scan-app, calculate-version, image-build, container-security, supply-chain-security, security-gate, release]
+    needs: [quality, secret-scan, sast-scan, sca-scan, iac-scan, codeql, pre-build-gate, build-test, sonar, sca-scan-app, calculate-version, image-build, container-security, supply-chain-security, security-gate, image-push]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -556,14 +556,14 @@ jobs:
       - uses: ./.catalog/.github/actions/pipeline-evidence
         with:
           stage-results: ${{ toJSON(needs) }}
-          image: ${{ needs.release.outputs.image }}
+          image: ${{ needs.image-push.outputs.image }}
           configuration: ${{ toJSON(inputs) }}
       - name: Generate Unified Executive Summary
         if: always()
         shell: bash
         env:
           STAGES: ${{ toJSON(needs) }}
-          IMAGE: ${{ needs.release.outputs.image }}
+          IMAGE: ${{ needs.image-push.outputs.image }}
           ENABLE_SNYK: ${{ inputs.enable-snyk }}
           ENABLE_SONAR: ${{ inputs.enable-sonar }}
           VERSION: ${{ needs.calculate-version.outputs.version }}

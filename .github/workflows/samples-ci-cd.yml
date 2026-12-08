@@ -1,0 +1,50 @@
+name: Samples .NET CI/CD
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  security-events: write
+  packages: write
+  id-token: write
+  attestations: write
+
+jobs:
+  ci:
+    name: Samples CI
+    uses: ./.github/workflows/dotnet-ci.yml
+    with:
+      project: samples/sample-api/SimpleApi/SimpleApi.csproj
+      test-project: samples/sample-api/tests/SimpleApi.Tests/SimpleApi.Tests.csproj
+      test-platform: vstest
+      require-tests: true
+      dockerfile: samples/sample-api/Dockerfile
+      build-context: samples/sample-api
+      iac-directory: samples/gitops-demo/environments/local
+      runner: ubuntu-latest
+    secrets: inherit
+
+  cd:
+    name: Samples CD
+    needs: ci
+    if: needs.ci.outputs.image != ''
+    uses: ./.github/workflows/dotnet-cd.yml
+    with:
+      version: ${{ needs.ci.outputs.version }}
+      image: ${{ needs.ci.outputs.image }}
+      source-revision: ${{ github.sha }}
+      source-ref: ${{ github.ref }}
+      repo-url: ${{ vars.GITOPS_REPO_URL }}
+      username: ${{ vars.GITOPS_USERNAME }}
+      environment: local
+      runner: ubuntu-latest
+      validate-deployment: false
+    secrets: inherit
