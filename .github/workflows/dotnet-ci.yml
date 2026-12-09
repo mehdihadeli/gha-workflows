@@ -58,7 +58,11 @@ on:
         default: ''
         type: string
       iac-directory:
-        default: deployments/gitops/environments/local
+        default: deployments/gitops/charts/simple-api
+        type: string
+      iac-values:
+        description: Helm values file used to render iac-directory in iac-scan helm mode.
+        default: deployments/gitops/environments/local/simple-api.yaml
         type: string
       require-docker-healthcheck:
         default: true
@@ -227,6 +231,7 @@ jobs:
       - uses: ./.catalog/.github/actions/iac-scan
         with:
           directory: ${{ inputs.iac-directory }}
+          values: ${{ inputs.iac-values }}
           dockerfile: ${{ inputs.dockerfile }}
           require-docker-healthcheck: ${{ inputs.require-docker-healthcheck }}
           soft-fail: 'false'

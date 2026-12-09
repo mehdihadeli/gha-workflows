@@ -2,7 +2,7 @@
 
 Path: `.github/actions/promote-gitops`
 
-Promotes or rolls back an image digest in a GitOps repository. For `promote`, it first verifies the image signature with [verify-image](verify-image.md). It then updates the Kustomize image entry and commits the change. Argo CD reconciles the new desired state.
+Promotes or rolls back an image digest in a GitOps repository. For `promote`, it first verifies the image signature with [verify-image](verify-image.md). It then sets `image.repository` and `image.digest` in the Helm values file, removes `image.tag`, and commits the change. Argo CD reconciles the new desired state.
 
 ## Inputs
 
@@ -20,8 +20,7 @@ Promotes or rolls back an image digest in a GitOps repository. For `promote`, it
 | `signing-identity` | yes | | Exact signing identity to verify. |
 | `repo-url` | yes | | GitOps repository URL. |
 | `branch` | no | `main` | Branch to update. |
-| `manifest-path` | no | `environments/local/kustomization.yaml` | Kustomization file to edit. |
-| `image-key` | no | `simple-api` | Kustomize `images` entry name. |
+| `manifest-path` | no | `environments/local/simple-api.yaml` | Helm values file to edit. Must contain `image.repository`. |
 | `username` | yes | | Commit author and Git username. |
 | `token` | yes | | Git token with write access to the GitOps repository only. |
 

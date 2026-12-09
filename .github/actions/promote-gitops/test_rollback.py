@@ -47,13 +47,10 @@ class RollbackTests(unittest.TestCase):
         self._git("remote", "add", "origin", self.remote.as_posix())
         self.previous_image = "ghcr.io/example/app@sha256:" + "a" * 64
         self.failed_image = "ghcr.io/example/app@sha256:" + "b" * 64
-        self.manifest_path = "environments/local/kustomization.yaml"
+        self.manifest_path = "environments/local/simple-api.yaml"
         self.manifest = self.source / self.manifest_path
         self.manifest.parent.mkdir(parents=True)
-        self.previous_manifest = {
-            "resources": ["../../base"],
-            "images": [{"name": "simple-api", "newName": "ghcr.io/example/app", "digest": "sha256:" + "a" * 64}],
-        }
+        self.previous_manifest = {"image": {"repository": "ghcr.io/example/app", "digest": "sha256:" + "a" * 64}}
         self._commit(self.previous_manifest)
         self._git("push", "origin", "main")
         self._git("symbolic-ref", "HEAD", "refs/heads/main", cwd=self.remote)
@@ -64,9 +61,9 @@ class RollbackTests(unittest.TestCase):
         self.mock.write_text(
             'import json, os, sys\n'
             'if sys.argv[1] == "docker":\n'
-            '    entries = [entry for entry in json.load(sys.stdin)["images"] if entry["name"] == os.environ["IMAGE_KEY"]]\n'
-            '    if len(entries) != 1: sys.exit(1)\n'
-            '    print(json.dumps(entries[0]))\n'
+            '    data = json.load(sys.stdin)\n'
+            '    if "image" not in data: sys.exit(1)\n'
+            '    print(json.dumps(data["image"]))\n'
             'else:\n'
             '    args = sys.argv[2:]\n'
             '    with open(os.environ["COSIGN_LOG"], "a", encoding="utf-8") as stream: stream.write(json.dumps(args) + "\\n")\n'
@@ -106,7 +103,7 @@ class RollbackTests(unittest.TestCase):
 
     def _promote(self, extra_file=False):
         promoted = json.loads(json.dumps(self.previous_manifest))
-        promoted["images"][0]["digest"] = "sha256:" + "b" * 64
+        promoted["image"]["digest"] = "sha256:" + "b" * 64
         self.failed_revision = self._commit(promoted, extra_file)
         self._git("push", "origin", "main")
 
@@ -120,7 +117,7 @@ class RollbackTests(unittest.TestCase):
             **self.environment,
             "REPO_URL": "https://gitops.example/repo.git", "BRANCH": "main",
             "PROMOTION_REVISION": self.failed_revision, "MANIFEST_PATH": self.manifest_path,
-            "IMAGE_KEY": "simple-api", "IMAGE": self.failed_image,
+            "IMAGE": self.failed_image,
             "REGISTRY": "ghcr.io", "IMAGE_NAME": "example/app", "REPOSITORY": "example/app",
             "IDENTITY": "https://github.com/example/catalog/.github/workflows/dotnet-ci.yml@refs/heads/main",
             "GITHUB_WORKSPACE": workspace, "GITHUB_OUTPUT": self.output.as_posix(),
@@ -184,9 +181,7 @@ class RollbackTests(unittest.TestCase):
         self.assertEqual(self._git("rev-parse", "HEAD", cwd=self.remote), self.failed_revision)
 
     def test_Should_RejectRollback_When_PreviousImageIsMutable(self):
-        mutable = json.loads(json.dumps(self.previous_manifest))
-        del mutable["images"][0]["digest"]
-        mutable["images"][0]["newTag"] = "latest"
+        mutable = {"image": {"repository": "ghcr.io/example/app", "tag": "latest"}}
         self._commit(mutable)
         self._promote()
         result, outputs = self._run()

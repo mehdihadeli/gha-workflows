@@ -43,8 +43,7 @@ The `image` value must be the immutable digest reference from CI. Do not pass a 
 | `registry-username` | no | `''` | Registry pull user. |
 | `source-ref` | no | `refs/heads/main` | Exact signed source ref: `main` or a stable or RC release tag. |
 | `branch` | no | `main` | GitOps branch tracked by Argo CD. |
-| `manifest-path` | no | `environments/local/kustomization.yaml` | Kustomization file to update. |
-| `image-key` | no | `simple-api` | Existing Kustomize `images` entry name. |
+| `manifest-path` | no | `samples/argo-gitops/environments/local/simple-api.yaml` | Helm values file to update. |
 | `environment` | no | `local` | GitHub environment, used as the approval boundary and concurrency key. |
 | `deploy-target` | no | `gitops` | `gitops` or `aks`. |
 | `runner` | no | `ubuntu-latest` | Runner for jobs. |

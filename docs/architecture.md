@@ -13,7 +13,7 @@ Read [project overview](PROJECT_OVERVIEW.md) for onboarding, [pipelines](pipelin
 | GitHub-hosted execution | PR/manual candidate work, designated source/gate jobs, and CodeQL | Access to local-only deployment endpoints |
 | Configured runners | Main-push candidate work, eligible release publication, and deployment operations | An unrestricted trust boundary for arbitrary PR code |
 | OCI registry | Immutable manifests, aliases, signatures, SBOM attestations, and provenance | Deployment approval or Kubernetes pull credentials |
-| GitOps repository | Versioned Kustomize desired state and promotion/recovery commits | Application compilation or signature policy by itself |
+| GitOps repository | Versioned Helm values desired state and promotion/recovery commits | Application compilation or signature policy by itself |
 | Argo CD | Pull, render, reconcile, and report application state | CI compilation or automatic reversal of a bad Git commit |
 | Kubernetes | Run workloads and pull the selected image | Automatically inherit the workflow's registry login |
 
@@ -54,7 +54,7 @@ The result passed to CD is `<registry>/<image-name>@sha256:<digest>`. A version 
 | Promotion | Exact repository/digest/source/signer verification and source freshness | Protected `deploy` job writes GitOps |
 | Deployment | Exact Argo revision/image, Synced/Healthy, HTTP smoke, every enabled k6/ZAP check | `runtime` returns `validated=true` |
 
-Checkov evaluates the rendered Kustomize overlay, Dockerfile, and caller workflows. It does not treat privileged ARC provisioning templates as the application's workload scan. Application/image vulnerability checks enforce HIGH and CRITICAL findings even when no fix exists. Reusable CI uses enforced policy; standalone actions' explicit report-only modes do not provide release authorization.
+Checkov evaluates the Helm chart rendered with its values file, Dockerfile, and caller workflows. It does not treat privileged ARC provisioning templates as the application's workload scan. Application/image vulnerability checks enforce HIGH and CRITICAL findings even when no fix exists. Reusable CI uses enforced policy; standalone actions' explicit report-only modes do not provide release authorization.
 
 ## Signing trust
 

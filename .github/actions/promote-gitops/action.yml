@@ -1,5 +1,5 @@
 name: GitOps manifest promotion and rollback
-description: Verify image signatures and SBOMs, then promote or restore a Kustomize image digest without cluster credentials.
+description: Verify image signatures and SBOMs, then promote or restore a Helm values image digest without cluster credentials.
 inputs:
   operation:
     description: promote a verified image or rollback one failed promotion.
@@ -35,11 +35,8 @@ inputs:
     description: GitOps branch tracked by Argo CD.
     default: main
   manifest-path:
-    description: Repository-relative Kustomization file to update.
-    default: environments/local/kustomization.yaml
-  image-key:
-    description: Existing Kustomize images entry name.
-    default: simple-api
+    description: Repository-relative Helm values file with an image.repository and image.digest mapping to update.
+    default: environments/local/simple-api.yaml
   username:
     description: GitOps bot username.
     required: true
@@ -96,7 +93,6 @@ runs:
         REPO_URL: ${{ inputs.repo-url }}
         BRANCH: ${{ inputs.branch }}
         MANIFEST_PATH: ${{ inputs.manifest-path }}
-        IMAGE_KEY: ${{ inputs.image-key }}
         GITOPS_USERNAME: ${{ inputs.username }}
         GITOPS_TOKEN: ${{ inputs.token }}
         GH_TOKEN: ${{ github.token }}

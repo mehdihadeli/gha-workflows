@@ -1,0 +1,17 @@
+# Defaults shared by all environments. Environment files under environments/ override these.
+replicaCount: 1
+containerPort: 8080
+
+image:
+  repository: ghcr.io/mehdihadeli/gha-workflows/simple-api
+  # Promotion writes digest and removes tag; digest takes precedence when set.
+  tag: local
+  digest: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi

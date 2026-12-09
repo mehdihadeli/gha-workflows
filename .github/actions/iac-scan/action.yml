@@ -2,11 +2,14 @@ name: Infrastructure as Code Security (Checkov)
 description: Use the Checkov GitHub action to scan rendered Kubernetes or generic IaC with configurable policy and retained SARIF evidence.
 inputs:
   directory:
-    description: Application Kustomize overlay or generic IaC directory.
-    default: deployments/gitops/environments/local
+    description: Application Helm chart directory or generic IaC directory.
+    default: deployments/gitops/charts/simple-api
+  values:
+    description: Repository-relative Helm values file used to render the chart in helm mode.
+    default: deployments/gitops/environments/local/simple-api.yaml
   mode:
-    description: kustomize renders the workload and scans Dockerfile/workflows; directory scans the requested frameworks.
-    default: kustomize
+    description: helm renders the chart and scans Dockerfile/workflows; directory scans the requested frameworks.
+    default: helm
   frameworks:
     description: Comma-separated Checkov frameworks for directory mode.
     default: terraform,dockerfile,kubernetes
@@ -24,7 +27,7 @@ inputs:
   upload-sarif:
     default: 'true'
   dockerfile:
-    description: Application Dockerfile in kustomize mode.
+    description: Application Dockerfile in helm mode.
     default: Dockerfile
   require-docker-healthcheck:
     description: Disable only for shell-less images with enforced Kubernetes startup/readiness/liveness probes.
@@ -32,15 +35,16 @@ inputs:
 runs:
   using: composite
   steps:
-    - if: inputs.mode == 'kustomize'
-      uses: azure/setup-kubectl@776406bce94f63e41d621b960d78ee25c8b76ede
+    - if: inputs.mode == 'helm'
+      uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e
       with:
-        version: v1.35.5
+        version: v3.18.4
     - name: Prepare Checkov IaC scans
       id: prepare
       shell: bash
       env:
         DIRECTORY: ${{ inputs.directory }}
+        VALUES: ${{ inputs.values }}
         MODE: ${{ inputs.mode }}
         FRAMEWORKS: ${{ inputs.frameworks }}
         CONFIG_FILE: ${{ inputs.config-file }}
@@ -49,7 +53,7 @@ runs:
         REQUIRE_DOCKER_HEALTHCHECK: ${{ inputs.require-docker-healthcheck }}
       run: |
         set -euo pipefail
-        [[ "$MODE" == kustomize || "$MODE" == directory ]]
+        [[ "$MODE" == helm || "$MODE" == directory ]]
         [[ "$SOFT_FAIL" == true || "$SOFT_FAIL" == false ]]
         [[ "$REQUIRE_DOCKER_HEALTHCHECK" == true || "$REQUIRE_DOCKER_HEALTHCHECK" == false ]]
         [[ -d "$DIRECTORY" ]]
@@ -66,7 +70,9 @@ runs:
         else
           [[ -f "$DOCKERFILE" ]]
           [[ -d .github/workflows ]]
-          kubectl kustomize "$DIRECTORY" > artifacts/security/workload.yaml
+          [[ -f "$VALUES" ]]
+          helm dependency build "$DIRECTORY"
+          helm template argo-gitops "$DIRECTORY" --values "$VALUES" > artifacts/security/workload.yaml
           if [[ "$REQUIRE_DOCKER_HEALTHCHECK" == false ]]; then
             echo '::notice::CKV_DOCKER_2 excepted for shell-less runtime; Kubernetes probe policies remain enforced.'
           fi
@@ -86,7 +92,7 @@ runs:
         output_file_path: console,artifacts/security/checkov-directory.sarif
     - name: Run Checkov rendered Kubernetes scanner
       id: kubernetes
-      if: ${{ !cancelled() && steps.prepare.outcome == 'success' && inputs.mode == 'kustomize' }}
+      if: ${{ !cancelled() && steps.prepare.outcome == 'success' && inputs.mode == 'helm' }}
       uses: bridgecrewio/checkov-action@45edc9d8856b664db2ec251f5f8632361f0a67aa
       with:
         file: artifacts/security/workload.yaml
@@ -99,7 +105,7 @@ runs:
         output_file_path: console,artifacts/security/checkov-kubernetes.sarif
     - name: Run Checkov Dockerfile scanner
       id: dockerfile
-      if: ${{ !cancelled() && steps.prepare.outcome == 'success' && inputs.mode == 'kustomize' }}
+      if: ${{ !cancelled() && steps.prepare.outcome == 'success' && inputs.mode == 'helm' }}
       uses: bridgecrewio/checkov-action@45edc9d8856b664db2ec251f5f8632361f0a67aa
       with:
         file: ${{ inputs.dockerfile }}
@@ -113,7 +119,7 @@ runs:
         output_file_path: console,artifacts/security/checkov-dockerfile.sarif
     - name: Run Checkov GitHub workflow scanner
       id: workflows
-      if: ${{ !cancelled() && steps.prepare.outcome == 'success' && inputs.mode == 'kustomize' }}
+      if: ${{ !cancelled() && steps.prepare.outcome == 'success' && inputs.mode == 'helm' }}
       uses: bridgecrewio/checkov-action@45edc9d8856b664db2ec251f5f8632361f0a67aa
       with:
         directory: .github/workflows
@@ -183,6 +189,7 @@ runs:
         report-only: ${{ inputs.soft-fail == 'true' }}
         details: |
           - **Target:** ${{ inputs.directory }}
+          - **Values:** ${{ inputs.values }} (helm mode)
           - **Mode:** ${{ inputs.mode }}
-          - **Frameworks:** ${{ inputs.frameworks }} in directory mode; rendered workload, Dockerfile, and workflows in kustomize mode
+          - **Frameworks:** ${{ inputs.frameworks }} in directory mode; rendered workload, Dockerfile, and workflows in helm mode
           - **Snyk Enabled:** ${{ inputs.enable-snyk }}; independently enforces HIGH+

@@ -2,7 +2,7 @@
 
 `gha-workflows` is a reusable GitHub Actions catalog for .NET application delivery. It checks source code, builds and scans one container candidate, publishes and signs its immutable digest, and updates a separate GitOps repository. Argo CD reconciles that desired state into Kubernetes; CD can observe reconciliation and check the deployed application. No workflow receives a kubeconfig or Argo CD administrator token.
 
-This repository contains delivery automation. The companion .NET sample supplies the application, Dockerfile, caller workflow, Kustomize manifests, and local k3d/ARC/Argo CD setup. Its Gitea service hosts GitOps, not GitHub Actions execution. The catalog does not provision those services or cloud infrastructure.
+This repository contains delivery automation. The companion .NET sample supplies the application, Dockerfile, caller workflow, Helm charts with per-environment values, and local k3d/ARC/Argo CD setup. Its Gitea service hosts GitOps, not GitHub Actions execution. The catalog does not provision those services or cloud infrastructure.
 
 ## Documentation
 
@@ -24,7 +24,7 @@ This README holds the detailed action and consumer contracts. Workflow and actio
 2. Provide a Dockerfile for one target platform, a root `version.json`, full Git history, and a registry/image repository. Stable and RC tags must match the committed version manifest.
 3. Configure caller events and permissions, approved ARC runner capacity, and hosted runners for designated jobs. Protect main and release tags; keep untrusted PR execution away from privileged runners.
 4. Call [reusable CI](.github/workflows/dotnet-ci.yml). Before production, use an immutable catalog commit for both the workflow reference and `catalog-ref`, and configure the exact signing identity in CI and CD. Composite actions require the complete catalog checkout at `.catalog`.
-5. Prepare an existing GitOps branch and unique Kustomize image entry, scoped write credentials, an Argo CD single-source Application, and a protected GitHub environment. Provision private-registry pull credentials separately in Kubernetes.
+5. Prepare an existing GitOps branch and a Helm values file with `image.repository`, scoped write credentials, an Argo CD single-source Application, and a protected GitHub environment. Provision private-registry pull credentials separately in Kubernetes.
 6. Call [reusable CD](.github/workflows/dotnet-cd.yml) after CI returns a non-empty `image`. Pass that digest unchanged, the full `github.sha` as `source-revision`, and `github.ref` as `source-ref`, using the same registry/image binding.
 7. Enable deployment validation with reachable Argo/application endpoints, a scoped read-only Argo token, and trusted CAs where needed. The default is promotion-only and returns `validated: false`.
 
@@ -56,7 +56,7 @@ Archive SHA-256, Docker image ID/config digest, and registry manifest digest ser
 - [SBOM generator](.github/actions/sbom-generator/action.yml): independently reusable CycloneDX, SPDX JSON, and readable dependency inventories with selectable pinned Trivy or Syft; Trivy is the default.
 - [Calculate version](.github/actions/calculate-version/action.yml): latest stable Nerdbank.GitVersioning (NBGV), committed root version manifest, and explicit release-track outputs.
 - [Docker image build](.github/actions/docker-image-build/action.yml), [load](.github/actions/image-load/action.yml), [Docker image push](.github/actions/docker-image-push/action.yml), [image signer](.github/actions/image-signer/action.yml), and [verify](.github/actions/verify-image/action.yml): separate container lifecycle stages. CI does not start the candidate image; CD retains its required [HTTP smoke gate](.github/actions/http-smoke/action.yml) after reconciliation.
-- [.github/actions/promote-gitops/action.yml](.github/actions/promote-gitops/action.yml): verify signatures and update one Kustomize image entry.
+- [.github/actions/promote-gitops/action.yml](.github/actions/promote-gitops/action.yml): verify signatures and set the image digest in one Helm values file.
 - [Argo wait](.github/actions/argocd-wait/action.yml), [HTTP smoke](.github/actions/http-smoke/action.yml), [k6](.github/actions/k6/action.yml), and [ZAP baseline](.github/actions/zap-baseline/action.yml): read-only reconciliation and deployed validation.
 - [Sonar](.github/actions/sonar/action.yml) and [Dependency-Track](.github/actions/dependency-track/action.yml): explicitly enabled integrations. Optional Snyk scanning is implemented by the shared security scanner.
 - [Pipeline evidence](.github/actions/pipeline-evidence/action.yml): central gate, summaries, and retained reports. Scanner actions own their SARIF uploads.
@@ -67,7 +67,7 @@ GitHub discovers reusable workflows only in `.github/workflows`. This catalog ke
 
 ## CI contract
 
-Call `mehdihadeli/gha-workflows/.github/workflows/dotnet-ci.yml@main` from an application workflow. Provide `project`, optionally `dockerfile`, `dotnet-version`, `runner`, and test inputs. When building a solution, also provide `publish-project` pointing to its application csproj. `iac-directory` points to a Kustomize overlay, defaulting to `deployments/gitops/environments/local`. The Dockerfile must produce an image serving HTTP on port 8080 with `/health` returning success.
+Call `mehdihadeli/gha-workflows/.github/workflows/dotnet-ci.yml@main` from an application workflow. Provide `project`, optionally `dockerfile`, `dotnet-version`, `runner`, and test inputs. When building a solution, also provide `publish-project` pointing to its application csproj. `iac-directory` points to a Helm chart and `iac-values` to its values file, defaulting to `deployments/gitops/charts/simple-api` and `deployments/gitops/environments/local/simple-api.yaml`. The Dockerfile must produce an image serving HTTP on port 8080 with `/health` returning success.
 
 `test-project` and `e2e-test-project` require committed dependency lock files. Empty inputs mean no corresponding suite is configured, not passing tests. Set `require-tests: true` to reject that state. A configured suite must produce nonzero TRX test counters. `test-platform` and `e2e-test-platform` support `vstest`, `mtp`, and `mtp-bridge`; native MTP requires SDK 10+ and the repository's MTP runner configuration in `global.json`. MTP projects need the TRX reporting extension. `collect-coverage` uses VSTest's XPlat collector and produces OpenCover/Cobertura; install the collector in the consumer test project. MTP coverage is not silently substituted with VSTest flags.
 
@@ -152,7 +152,7 @@ Every catalog action ends with a `Record ... Status` step using the Bash-only [r
 | --- | --- |
 | [secret-scan](.github/actions/secret-scan/action.yml) | Gitleaks Action v2 for enforced Git scans plus full-history validation; optional `config-path`, `gitleaks-license`, `scan-mode: git` or `dir`, `fail-on-leak`, redacted SARIF, artifact, and actual scanner outcomes |
 | [sast-scan](.github/actions/sast-scan/action.yml) | `rules` accepts whitespace/newline-separated rulesets or local files; defaults include auto, security-audit, CI, and OWASP rules; findings fail; retained SARIF and outcome |
-| [iac-scan](.github/actions/iac-scan/action.yml) | `mode: kustomize` preserves workload/Dockerfile/workflow checks; `mode: directory` accepts `frameworks`, including Terraform; optional `config-file`, `soft-fail`, `enable-snyk`, `snyk-token`, SARIF, and outcome |
+| [iac-scan](.github/actions/iac-scan/action.yml) | `mode: helm` (with `values`) preserves workload/Dockerfile/workflow checks; `mode: directory` accepts `frameworks`, including Terraform; optional `config-file`, `soft-fail`, `enable-snyk`, `snyk-token`, SARIF, and outcome |
 | [sca-scan](.github/actions/sca-scan/action.yml) | `type`, `target`, `scope`, `severity`, `exit-code`, `scanners`, `skip-dirs`, `trivyignores`, and `enable-grype`; optional `enable-snyk`, `snyk-target`, `snyk-token`, and `dockerfile`; CycloneDX, SARIF, and per-scanner outcomes |
 | [container-scan](.github/actions/container-scan/action.yml) | `image-ref`, `severity`, `exit-code`, `trivyignores`, and `enable-grype` forwarded to shared image SCA; optional `enable-snyk`, `snyk-token`, `dockerfile`, and `artifact-name`. CI names the shared artifact `image-security-evidence` without a duplicate workflow upload; standalone default remains `sca-image`, with 30-day retention and missing-file errors. |
 | [sbom-generator](.github/actions/sbom-generator/action.yml) | `generator: trivy` (default) or `syft`, `type`, `target`, `scope`, and `output-directory`; exposes unchanged CycloneDX, SPDX JSON, and tab-separated dependency-table paths and retains all three |
@@ -184,7 +184,7 @@ The CI workflow exposes `image` as `<registry>/<image-name>@sha256:<digest>`, de
 
 Promotion verifies the exact certificate identity and GitHub OIDC issuer, checks signed GitHub certificate claims for the caller repository, commit, source ref, and push event, and verifies the CycloneDX attestation. Only main and strict stable/RC refs are accepted; image references must match the configured registry/image repository exactly. Promotion resolves the actual source branch or tag through GitHub's commits API and skips the build if that ref no longer points to its source commit. It updates exactly one existing image entry, removes its mutable tag, and commits its digest. The GitOps bot needs repository write access, not cluster access. Concurrent GitOps writers cause a normal non-fast-forward failure; rerun after review rather than force-pushing.
 
-The default manifest path is `environments/local/kustomization.yaml`, the image entry name is `simple-api`, and the tracked branch is `main`. The promotion workflow supports `environment`, `branch`, `manifest-path`, and `image-key` for other applications. Use a separate protected environment and narrowly scoped bot for each production target.
+The default manifest path is `environments/local/simple-api.yaml` (a Helm values file with `image.repository`), and the tracked branch is `main`. The promotion workflow supports `environment`, `branch`, and `manifest-path` for other applications. Use a separate protected environment and narrowly scoped bot for each production target.
 
 ### CD stages
 

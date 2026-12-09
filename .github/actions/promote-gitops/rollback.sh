@@ -28,9 +28,8 @@ manifest="$(realpath "$directory/$MANIFEST_PATH")"
 git -C "$directory" cat-file -e "$parent:$MANIFEST_PATH"
 
 read_image() {
-  docker run --rm -i -e IMAGE_KEY mikefarah/yq:4.47.2 --exit-status -o=json \
-    '[.images[] | select(.name == strenv(IMAGE_KEY))] | select(length == 1) | .[0]' - \
-    | jq -er 'select(.newTag == null) | (.newName // .name) + "@" + .digest'
+  docker run --rm -i mikefarah/yq:4.47.2 --exit-status -o=json '.image' - \
+    | jq -er 'select(.tag == null and .digest != null) | .repository + "@" + .digest'
 }
 current_image="$(read_image < "$manifest")"
 [[ "$current_image" == "$IMAGE" ]]
@@ -51,7 +50,7 @@ git -C "$directory" restore --source="$parent" -- "$MANIFEST_PATH"
 git -C "$directory" config user.name 'DevSecOps promotion bot'
 git -C "$directory" config user.email 'devsecops-bot@users.noreply.github.com'
 git -C "$directory" add -- "$MANIFEST_PATH"
-git -C "$directory" commit -m "Roll back $IMAGE_KEY after failed deployment" \
+git -C "$directory" commit -m "Roll back simple-api after failed deployment" \
   -m "Failed promotion: $PROMOTION_REVISION" -m "Restored image: $previous_image"
 git -C "$directory" -c credential.helper= -c "credential.helper=$credential_helper" \
   push origin "HEAD:refs/heads/$BRANCH"

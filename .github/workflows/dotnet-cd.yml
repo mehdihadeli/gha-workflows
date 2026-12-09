@@ -39,10 +39,7 @@ on:
         default: main
       manifest-path:
         type: string
-        default: environments/local/kustomization.yaml
-      image-key:
-        type: string
-        default: simple-api
+        default: samples/argo-gitops/environments/local/simple-api.yaml
       environment:
         type: string
         default: local
@@ -271,7 +268,6 @@ jobs:
           repo-url: ${{ inputs.repo-url }}
           branch: ${{ inputs.branch }}
           manifest-path: ${{ inputs.manifest-path }}
-          image-key: ${{ inputs.image-key }}
           username: ${{ inputs.username }}
           token: ${{ secrets.gitops-token }}
       - name: Log in to Azure
@@ -477,7 +473,6 @@ jobs:
           repo-url: ${{ inputs.repo-url }}
           branch: ${{ inputs.branch }}
           manifest-path: ${{ inputs.manifest-path }}
-          image-key: ${{ inputs.image-key }}
           username: ${{ inputs.username }}
           token: ${{ secrets.gitops-token }}
       - name: Wait for recovery reconciliation

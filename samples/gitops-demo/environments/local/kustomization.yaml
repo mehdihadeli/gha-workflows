@@ -1,9 +1,0 @@
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-namespace: simple-api-local
-resources:
-  - deployment.yaml
-images:
-  - name: simple-api
-    newName: ghcr.io/mehdihadeli/gha-workflows/simple-api
-    newTag: local

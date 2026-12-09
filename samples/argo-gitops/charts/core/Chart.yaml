@@ -1,0 +1,5 @@
+apiVersion: v2
+name: core
+description: Reusable Helm library for application Deployment and Service templates.
+type: library
+version: 0.1.0

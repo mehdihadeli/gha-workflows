@@ -2,7 +2,7 @@
 
 `gha-workflows` is a reusable GitHub Actions catalog for .NET application delivery. It checks source code, builds and scans a single container candidate, publishes and signs its immutable digest, and updates a separate GitOps repository. Argo CD reconciles that repository into Kubernetes; the delivery workflow observes reconciliation and checks the deployed application.
 
-This repository contains delivery automation, not an application or a cloud provisioning platform. The companion .NET sample supplies the application, Dockerfile, caller workflow, Kustomize manifests, and local k3d/ARC/Argo CD setup.
+This repository contains delivery automation, not an application or a cloud provisioning platform. The companion .NET sample supplies the application, Dockerfile, caller workflow, Helm charts with per-environment values, and local k3d/ARC/Argo CD setup.
 
 ## Documentation map
 
@@ -65,7 +65,7 @@ GitHub discovers the reusable workflows under [`.github/workflows`](../.github/w
 | Candidate transport | Archive checksum and Docker image ID checks between isolated jobs | [image-load](../.github/actions/image-load/action.yml) |
 | Publication | Push the loaded candidate and verify remote aliases/configuration | [docker-image-push](../.github/actions/docker-image-push/action.yml) |
 | Release identity | Cosign signature, signed SBOM attestation, and verification | [image-signer](../.github/actions/image-signer/action.yml) |
-| Desired-state update | Verify the image and update exactly one existing Kustomize image entry | [promote-gitops](../.github/actions/promote-gitops/action.yml) |
+| Desired-state update | Verify the image and set `image.digest` in the Helm values file | [promote-gitops](../.github/actions/promote-gitops/action.yml) |
 | Reconciliation observer | Poll the exact GitOps revision, expected image, Synced, and Healthy state | [argocd-wait](../.github/actions/argocd-wait/action.yml) |
 | Deployed checks | Required HTTP smoke when validation is enabled; optional k6 and passive ZAP | [HTTP smoke](../.github/actions/http-smoke/action.yml), [k6](../.github/actions/k6/action.yml), [ZAP](../.github/actions/zap-baseline/action.yml) |
 | Evidence | Per-action status and central CI/CD reports based on actual results | [record-status](../.github/actions/record-status/action.yml), [pipeline-evidence](../.github/actions/pipeline-evidence/action.yml) |
@@ -91,7 +91,7 @@ GitHub discovers the reusable workflows under [`.github/workflows`](../.github/w
 | Version history | Root `version.json`, full Git history, and matching stable/RC release tags |
 | Workflow policy | Caller events, permissions, protected branches/tags, and immutable catalog references before production use |
 | Runner infrastructure | Approved ARC runner group/scale set and required runner tools; hosted capacity for designated jobs |
-| GitOps | Existing branch and Kustomize image entry, a scoped write token, and an Argo CD Application |
+| GitOps | Existing branch and Helm values file with `image.repository`, a scoped write token, and an Argo CD Application |
 | Deployment observation | Reachable Argo CD and application URLs, read-only Application token, and trusted CAs where needed |
 | Production | Separate overlay/Application/endpoint, protected environment reviewers, and an explicit promotion policy |
 

@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: read
   pull-requests: read
   security-events: write
@@ -28,10 +28,10 @@ jobs:
       require-tests: true
       dockerfile: samples/sample-api/Dockerfile
       build-context: samples/sample-api
-      iac-directory: samples/gitops-demo/environments/local
+      iac-directory: samples/argo-gitops/charts/simple-api
+      iac-values: samples/argo-gitops/environments/local/simple-api.yaml
       runner: ubuntu-latest
     secrets:
-      registry-token: ${{ secrets.REGISTRY_TOKEN }}
       gitleaks-license: ${{ secrets.GITLEAKS_LICENSE }}
       snyk-token: ${{ secrets.SNYK_TOKEN }}
       sonar-token: ${{ secrets.SONAR_TOKEN }}
@@ -47,13 +47,15 @@ jobs:
       image: ${{ needs.ci.outputs.image }}
       source-revision: ${{ github.sha }}
       source-ref: ${{ github.ref }}
-      repo-url: ${{ vars.GITOPS_REPO_URL }}
-      username: ${{ vars.GITOPS_USERNAME }}
+      deploy-target: gitops
+      repo-url: ${{ github.server_url }}/${{ github.repository }}.git
+      branch: main
+      manifest-path: samples/argo-gitops/environments/local/simple-api.yaml
+      username: x-access-token
       environment: local
       runner: ubuntu-latest
       validate-deployment: false
     secrets:
-      registry-token: ${{ secrets.REGISTRY_TOKEN }}
-      gitops-token: ${{ secrets.GITOPS_TOKEN }}
+      gitops-token: ${{ secrets.GITHUB_TOKEN }}
       argocd-token: ${{ secrets.ARGOCD_TOKEN }}
       slack-webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}

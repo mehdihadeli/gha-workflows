@@ -31,12 +31,12 @@ manifest="$(realpath "$directory/$MANIFEST_PATH")"
 export IMAGE_REPO="${IMAGE%@*}" DIGEST="${IMAGE#*@}"
 
 docker run --rm --user "$(id -u):$(id -g)" \
-  -v "$directory:/work" -e IMAGE_KEY mikefarah/yq:4.47.2 \
-  --exit-status '[.images[] | select(.name == strenv(IMAGE_KEY))] | length == 1' \
+  -v "$directory:/work" mikefarah/yq:4.47.2 \
+  --exit-status '.image.repository != null' \
   "/work/$MANIFEST_PATH" >/dev/null
 docker run --rm --user "$(id -u):$(id -g)" \
-  -v "$directory:/work" -e IMAGE_KEY -e IMAGE_REPO -e DIGEST mikefarah/yq:4.47.2 \
-  -i '(.images[] | select(.name == strenv(IMAGE_KEY))) |= (.newName = strenv(IMAGE_REPO) | .digest = strenv(DIGEST) | del(.newTag))' \
+  -v "$directory:/work" -e IMAGE_REPO -e DIGEST mikefarah/yq:4.47.2 \
+  -i '.image.repository = strenv(IMAGE_REPO) | .image.digest = strenv(DIGEST) | del(.image.tag)' \
   "/work/$MANIFEST_PATH"
 
 git -C "$directory" config user.name 'DevSecOps promotion bot'

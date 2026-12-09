@@ -41,7 +41,8 @@ Use the same commit for the workflow reference and `catalog-ref`. Set `signing-i
 | `registry` | no | `ghcr.io` | Registry hostname. |
 | `image-name` | no | `''` | Registry-relative image name. Empty uses the caller repository. |
 | `registry-username` | no | `''` | Registry login user. Empty uses the GitHub actor. |
-| `iac-directory` | no | `deployments/gitops/environments/local` | Kustomize overlay scanned by IaC checks. |
+| `iac-directory` | no | `deployments/gitops/charts/simple-api` | Helm chart scanned by IaC checks. |
+| `iac-values` | no | `deployments/gitops/environments/local/simple-api.yaml` | Helm values file used to render `iac-directory`. |
 | `require-docker-healthcheck` | no | `true` | Require a Docker healthcheck. Disable only for shell-less images with Kubernetes probes. |
 | `runner` | no | `ubuntu-latest` | Runner for release-eligible pushes to `main`. |
 | `catalog-ref` | no | `main` | Catalog commit checked out at `.catalog`. |

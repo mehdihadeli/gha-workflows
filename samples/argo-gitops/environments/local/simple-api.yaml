@@ -1,0 +1,5 @@
+# Local environment values for the simple-api chart.
+# Promotion updates image.digest and removes image.tag in this file.
+image:
+  repository: ghcr.io/mehdihadeli/gha-workflows/simple-api
+  tag: local
