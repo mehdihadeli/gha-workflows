@@ -1,0 +1,6 @@
+# Development environment values for the simple-api chart. Main pushes target this environment.
+# Promotion updates image.digest and removes image.tag in this file.
+namespace: simple-api-dev
+image:
+  repository: ghcr.io/mehdihadeli/gha-workflows/simple-api
+  tag: local

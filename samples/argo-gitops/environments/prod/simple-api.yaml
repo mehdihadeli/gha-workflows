@@ -1,0 +1,6 @@
+# Production environment values for the simple-api chart. Stable tags (v<version>) target this environment.
+# Promotion updates image.digest and removes image.tag in this file.
+namespace: simple-api-prod
+image:
+  repository: ghcr.io/mehdihadeli/gha-workflows/simple-api
+  tag: local

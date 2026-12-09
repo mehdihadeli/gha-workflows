@@ -1,0 +1,6 @@
+# Staging environment values for the simple-api chart. RC tags (v<version>-rc.N) target this environment.
+# Promotion updates image.digest and removes image.tag in this file.
+namespace: simple-api-staging
+image:
+  repository: ghcr.io/mehdihadeli/gha-workflows/simple-api
+  tag: local

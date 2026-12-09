@@ -58,7 +58,7 @@ if [[ "$release_ref" =~ $tag_pattern ]]; then
     version="$version.$(date -u +%y%j).$revision"
     environment=staging
   else
-    environment=production
+    environment=prod
   fi
 elif [[ "$release_ref" == refs/heads/main ]]; then
   if [[ "$version" == *-preview.* ]]; then

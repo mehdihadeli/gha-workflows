@@ -95,12 +95,12 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(outputs['environment'], 'none')
 
-    def test_should_select_production_for_matching_stable_tag(self):
+    def test_should_select_prod_for_matching_stable_tag(self):
         result, outputs = self.calculate(ref='refs/tags/v1.0.0', semver='1.0.0')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(outputs['version'], '1.0.0')
         self.assertEqual(outputs['docker_tag'], '1.0.0')
-        self.assertEqual(outputs['environment'], 'production')
+        self.assertEqual(outputs['environment'], 'prod')
 
     def test_should_select_staging_and_unique_version_for_matching_rc_tag(self):
         result, outputs = self.calculate(ref='refs/tags/v1.0.0-rc.2', semver='1.0.0-rc.2')

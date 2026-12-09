@@ -50,9 +50,10 @@ jobs:
       deploy-target: gitops
       repo-url: ${{ github.server_url }}/${{ github.repository }}.git
       branch: main
-      manifest-path: samples/argo-gitops/environments/local/simple-api.yaml
+      manifest-path: samples/argo-gitops/environments/${{ needs.ci.outputs.environment }}/simple-api.yaml
       username: x-access-token
-      environment: local
+      environment: ${{ needs.ci.outputs.environment }}
+      argocd-application: simple-api-${{ needs.ci.outputs.environment }}
       runner: ubuntu-latest
       validate-deployment: false
     secrets:

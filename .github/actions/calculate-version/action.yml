@@ -15,7 +15,7 @@ outputs:
     description: Release version with source commit metadata.
     value: ${{ steps.version.outputs.informational_version }}
   environment:
-    description: dev, staging, production, or none.
+    description: dev, staging, prod, or none.
     value: ${{ steps.version.outputs.environment }}
   docker_tag:
     description: Docker-compatible release tag.

@@ -127,7 +127,7 @@ on:
         description: Docker-compatible release tag.
         value: ${{ jobs.calculate-version.outputs.docker_tag }}
       environment:
-        description: dev, staging, production, or none; empty for non-release refs.
+        description: dev, staging, prod, or none; empty for non-release refs.
         value: ${{ jobs.calculate-version.outputs.environment }}
       commit:
         description: Short source commit SHA.
@@ -431,7 +431,7 @@ jobs:
           registry-username: ${{ inputs.registry-username || github.actor }}
           registry-token: ${{ github.event_name == 'push' && secrets.registry-token || '' }}
           docker-tag: ${{ needs.calculate-version.outputs.docker_tag }}
-          publish-latest: ${{ needs.calculate-version.outputs.environment == 'production' }}
+          publish-latest: ${{ needs.calculate-version.outputs.environment == 'prod' }}
 
   container-security:
     name: Container Image Scan (Trivy & Grype)
@@ -528,7 +528,7 @@ jobs:
           registry-username: ${{ inputs.registry-username || github.actor }}
           registry-token: ${{ secrets.registry-token || (inputs.registry == 'ghcr.io' && github.token) || '' }}
           docker-tag: ${{ needs.calculate-version.outputs.docker_tag }}
-          publish-latest: ${{ needs.calculate-version.outputs.environment == 'production' }}
+          publish-latest: ${{ needs.calculate-version.outputs.environment == 'prod' }}
       - uses: ./.catalog/.github/actions/image-signer
         with:
           image-ref: ${{ steps.push-docker-image.outputs.image }}
