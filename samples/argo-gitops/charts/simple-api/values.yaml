@@ -1,4 +1,5 @@
 # Defaults shared by all environments. Environment files under environments/ override these.
+namespace: simple-api
 replicaCount: 1
 containerPort: 8080
 

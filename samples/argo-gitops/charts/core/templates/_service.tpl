@@ -3,6 +3,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: {{ .Chart.Name }}
+  namespace: {{ .Values.namespace | required "namespace is required" }}
   labels:
     {{- include "core.labels" . | nindent 4 }}
 spec:

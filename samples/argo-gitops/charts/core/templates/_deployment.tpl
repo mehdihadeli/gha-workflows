@@ -3,8 +3,14 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ .Chart.Name }}
+  namespace: {{ .Values.namespace | required "namespace is required" }}
   labels:
     {{- include "core.labels" . | nindent 4 }}
+  {{- if not .Values.image.digest }}
+  annotations:
+    # Local tag is rebuilt per run and cannot be digest-pinned; CI pins by digest for promoted images.
+    checkov.io/skip1: CKV_K8S_43=local tag rebuilt per run, digest pinning applies to promoted images
+  {{- end }}
 spec:
   replicas: {{ .Values.replicaCount | default 1 }}
   selector:
@@ -14,11 +20,6 @@ spec:
     metadata:
       labels:
         {{- include "core.labels" . | nindent 8 }}
-      {{- if not .Values.image.digest }}
-      annotations:
-        # Local tag is rebuilt per run and cannot be digest-pinned; CI pins by digest for promoted images.
-        checkov.io/skip1: CKV_K8S_43=local tag rebuilt per run, digest pinning applies to promoted images
-      {{- end }}
     spec:
       automountServiceAccountToken: false
       securityContext:

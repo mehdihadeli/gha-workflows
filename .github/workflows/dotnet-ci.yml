@@ -58,11 +58,11 @@ on:
         default: ''
         type: string
       iac-directory:
-        default: deployments/gitops/charts/simple-api
+        default: samples/argo-gitops/charts/simple-api
         type: string
       iac-values:
         description: Helm values file used to render iac-directory in iac-scan helm mode.
-        default: deployments/gitops/environments/local/simple-api.yaml
+        default: samples/argo-gitops/environments/local/simple-api.yaml
         type: string
       require-docker-healthcheck:
         default: true

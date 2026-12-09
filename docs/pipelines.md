@@ -4,7 +4,7 @@ This guide documents the jobs owned by [reusable CI](../.github/workflows/dotnet
 
 ## Caller contract
 
-CI requires `project`. Set `publish-project` when that input is a solution, configure test projects explicitly, and commit dependency lock files. Defaults include SDK `10.0.x`, Dockerfile `Dockerfile`, platform `linux/amd64`, registry `ghcr.io`, runner `ubuntu-latest`, and IaC overlay `deployments/gitops/environments/local`.
+CI requires `project`. Set `publish-project` when that input is a solution, configure test projects explicitly, and commit dependency lock files. Defaults include SDK `10.0.x`, Dockerfile `Dockerfile`, platform `linux/amd64`, registry `ghcr.io`, runner `ubuntu-latest`, and IaC chart `samples/argo-gitops/charts/simple-api` with values `samples/argo-gitops/environments/local/simple-api.yaml`.
 
 The caller must allow the permissions requested by reusable jobs, including `contents: read`, `actions: read`, `pull-requests: read`, `security-events: write`, `packages: write`, `id-token: write`, and `attestations: write`. Jobs reduce their effective permissions. CodeQL requires a public repository or the applicable private-repository security entitlement.
 

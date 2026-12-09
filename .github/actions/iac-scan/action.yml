@@ -3,10 +3,10 @@ description: Use the Checkov GitHub action to scan rendered Kubernetes or generi
 inputs:
   directory:
     description: Application Helm chart directory or generic IaC directory.
-    default: deployments/gitops/charts/simple-api
+    default: samples/argo-gitops/charts/simple-api
   values:
     description: Repository-relative Helm values file used to render the chart in helm mode.
-    default: deployments/gitops/environments/local/simple-api.yaml
+    default: samples/argo-gitops/environments/local/simple-api.yaml
   mode:
     description: helm renders the chart and scans Dockerfile/workflows; directory scans the requested frameworks.
     default: helm

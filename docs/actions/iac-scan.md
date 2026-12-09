@@ -8,8 +8,8 @@ Scans infrastructure-as-code with Checkov. In `helm` mode it runs `helm dependen
 
 | Input | Required | Default | Description |
 | --- | --- | --- | --- |
-| `directory` | no | `deployments/gitops/environments/local` | Overlay or directory to scan. |
-| `values` | no | `deployments/gitops/environments/local/simple-api.yaml` | Helm values file used to render `directory` in `helm` mode. |
+| `directory` | no | `samples/argo-gitops/charts/simple-api` | Helm chart directory to render and scan. |
+| `values` | no | `samples/argo-gitops/environments/local/simple-api.yaml` | Helm values file used to render `directory` in `helm` mode. |
 | `mode` | no | `helm` | `helm` renders then scans. `directory` scans files as-is. |
 | `frameworks` | no | `terraform,dockerfile,kubernetes` | Checkov frameworks. |
 | `config-file` | no | `''` | Checkov configuration file. |
@@ -29,7 +29,7 @@ None.
 ```yaml
 - uses: ./.catalog/.github/actions/iac-scan
   with:
-    directory: deployments/gitops/environments/local
+    directory: samples/argo-gitops/charts/simple-api
     mode: helm
     values: samples/argo-gitops/environments/local/simple-api.yaml
 ```
