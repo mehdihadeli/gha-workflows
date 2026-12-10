@@ -18,7 +18,7 @@ Provision these resources before invoking [dotnet-cd.yml](../.github/workflows/d
 6. Runner reachability to GitOps, registry, Argo API, and the application's health/API endpoints.
 7. A GitHub environment with the required reviewer and deployment rules.
 
-Defaults are branch `main`, manifest `environments/local/kustomization.yaml`, image key `simple-api`, GitHub environment `local`, and Argo Application `simple-api-local`. They are sample conventions, not automatic resource provisioning.
+Defaults are branch `main`, manifest `environments/dev/simple-api.yaml`, image key `simple-api`, GitHub environment `dev`, and Argo Application `simple-api-dev`. They are sample conventions, not automatic resource provisioning.
 
 The companion sample initializes the GitOps repository from its deployment manifests and uses Gitea for GitOps only. Keep its bootstrap image placeholder out of an active Argo Application until a verified digest is committed. The catalog itself has no GitOps bases, cluster bootstrap, or Argo installation manifests.
 
@@ -129,9 +129,9 @@ Optional k6 requires a bounded caller-owned script with thresholds. Optional ZAP
 
 ## Environment promotion
 
-GitHub approval controls the desired-state write job. Argo then reconciles the approved Git commit; approval does not require disabling Argo automated sync. Declaring `environment: production` does not create required reviewers. Configure reviewers and prevent self-review in GitHub settings.
+GitHub approval controls the desired-state write job. Argo then reconciles the approved Git commit; approval does not require disabling Argo automated sync. GitHub creates a missing environment on first use, but it has no reviewers or protection rules until you configure them. Declaring `environment: prod` does not create required reviewers. Configure reviewers and prevent self-review in GitHub settings.
 
-The companion caller maps main releases to development and stable/RC tags to staging. Its selectors default to `local`, preserving the existing lab rather than claiming separate provisioned environments. Provision overlays, Applications, endpoints, and credentials before changing those selectors.
+The companion caller maps main releases to `dev` and stable/RC tags to `staging`/`prod` as shown in the calculate-version guide. Selecting an environment does not create its overlay, Argo Application, or endpoint; provision those before promoting. The version script only outputs a name and never calls the GitHub Environments API.
 
 The sample's production call is disabled by default. It requires a stable `production` release and successful lower-environment `validated: true`, then reuses the same CI image digest through a separately protected production environment. An RC does not qualify. The catalog's version output does not enforce this caller policy by itself.
 

@@ -31,7 +31,7 @@ None.
   with:
     directory: samples/argo-gitops/charts/simple-api
     mode: helm
-    values: samples/argo-gitops/environments/local/simple-api.yaml
+    values: samples/argo-gitops/environments/dev/simple-api.yaml
 ```
 
 ## Notes

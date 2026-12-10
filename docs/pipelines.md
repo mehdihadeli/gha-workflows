@@ -74,7 +74,7 @@ The image-push job requires the gate and candidate/version outputs, checks the o
 | --- | --- | --- |
 | Main with positive preview height | `dev` | Preview version plus UTC `YYDDD` and run number; branch/SHA aliases |
 | Main with zero preview height or stable version | `none` | No publication |
-| Matching `v1.0.0` with matching stable manifest | `production` | Stable version, SHA alias, explicit `latest` |
+| Matching `v1.0.0` with matching stable manifest | `prod` | Stable version, SHA alias, explicit `latest` |
 | Matching `v1.1.0-rc.1` with matching RC manifest | `staging` | RC plus UTC/run uniqueness, SHA alias; no `latest` |
 
 CI outputs `version`, `assembly_version`, `informational_version`, `docker_tag`, `environment`, `commit`, and `image`. Version outputs do not rewrite assembly/project metadata. `commit` is short display metadata; CD's `source-revision` requires the full caller SHA, normally `github.sha`.

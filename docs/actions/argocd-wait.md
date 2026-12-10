@@ -27,7 +27,7 @@ None. The result is written with [record-status](record-status.md) in the job su
 - uses: ./.catalog/.github/actions/argocd-wait
   with:
     server: https://argocd.example.internal
-    application: simple-api-local
+    application: simple-api-dev
     revision: ${{ needs.deploy.outputs.revision }}
     image: ${{ needs.deploy.outputs.image }}
     token: ${{ secrets.ARGOCD_TOKEN }}

@@ -17,7 +17,7 @@ Validates the root `version.json`, installs Nerdbank.GitVersioning (NBGV), and d
 | `version` | Release version. Empty for non-release refs. |
 | `assembly_version` | NBGV assembly version. |
 | `informational_version` | Version with commit metadata. |
-| `environment` | `dev`, `staging`, `production`, or `none`. |
+| `environment` | `dev`, `staging`, `prod`, or `none`. |
 | `docker_tag` | Docker-compatible tag. |
 | `commit` | Short commit SHA. |
 

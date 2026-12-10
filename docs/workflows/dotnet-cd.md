@@ -23,7 +23,7 @@ jobs:
       username: gitops-bot
       signing-identity: https://github.com/mehdihadeli/gha-workflows/.github/workflows/dotnet-ci.yml@<catalog-commit>
       catalog-ref: <catalog-commit>
-      environment: local
+      environment: dev
     secrets: inherit
 ```
 
@@ -43,15 +43,15 @@ The `image` value must be the immutable digest reference from CI. Do not pass a 
 | `registry-username` | no | `''` | Registry pull user. |
 | `source-ref` | no | `refs/heads/main` | Exact signed source ref: `main` or a stable or RC release tag. |
 | `branch` | no | `main` | GitOps branch tracked by Argo CD. |
-| `manifest-path` | no | `samples/argo-gitops/environments/local/simple-api.yaml` | Helm values file to update. |
-| `environment` | no | `local` | GitHub environment, used as the approval boundary and concurrency key. |
+| `manifest-path` | no | `samples/argo-gitops/environments/dev/simple-api.yaml` | Helm values file to update. |
+| `environment` | no | `dev` | GitHub environment, used as the approval boundary and concurrency key. Created on first use if missing; add protection rules in GitHub settings. |
 | `deploy-target` | no | `gitops` | `gitops` or `aks`. |
 | `runner` | no | `ubuntu-latest` | Runner for jobs. |
 | `catalog-ref` | no | `main` | Catalog commit checked out at `.catalog`. |
 | `signing-identity` | no | catalog `main` identity | Exact CI workflow identity used for verification. |
 | `validate-deployment` | no | `false` | Enable exact-revision reconciliation and runtime validation. |
 | `argocd-server` | no | `''` | Argo CD HTTPS API base URL. |
-| `argocd-application` | no | `simple-api-local` | Argo CD Application name. |
+| `argocd-application` | no | `simple-api-dev` | Argo CD Application name. |
 | `argocd-ca-file` | no | `''` | Trusted CA PEM path for a private Argo CD certificate. |
 | `argocd-allow-http` | no | `false` | Isolated local lab only. |
 | `application-url` | no | `''` | Application base URL for smoke, load, DAST, and AKS validation. |

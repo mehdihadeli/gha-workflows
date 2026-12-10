@@ -20,7 +20,7 @@ Promotes or rolls back an image digest in a GitOps repository. For `promote`, it
 | `signing-identity` | yes | | Exact signing identity to verify. |
 | `repo-url` | yes | | GitOps repository URL. |
 | `branch` | no | `main` | Branch to update. |
-| `manifest-path` | no | `environments/local/simple-api.yaml` | Helm values file to edit. Must contain `image.repository`. |
+| `manifest-path` | no | `environments/dev/simple-api.yaml` | Helm values file to edit. Must contain `image.repository`. |
 | `username` | yes | | Commit author and Git username. |
 | `token` | yes | | Git token with write access to the GitOps repository only. |
 

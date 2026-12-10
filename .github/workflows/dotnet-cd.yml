@@ -39,10 +39,10 @@ on:
         default: main
       manifest-path:
         type: string
-        default: samples/argo-gitops/environments/local/simple-api.yaml
+        default: samples/argo-gitops/environments/dev/simple-api.yaml
       environment:
         type: string
-        default: local
+        default: dev
       deploy-target:
         description: gitops (Argo CD via GitOps repo) or aks (patches the image with kubectl set image).
         type: string
@@ -65,7 +65,7 @@ on:
         default: ''
       argocd-application:
         type: string
-        default: simple-api-local
+        default: simple-api-dev
       argocd-ca-file:
         type: string
         default: ''
