@@ -3,4 +3,4 @@
 namespace: simple-api-dev
 image:
   repository: ghcr.io/mehdihadeli/gha-workflows/simple-api
-  tag: local
+  digest: sha256:982a5abf5c83a77fd897933d000d418cfd851ff62c2a9916db84b4805b068e33
