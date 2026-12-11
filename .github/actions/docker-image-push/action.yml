@@ -86,34 +86,34 @@ runs:
         METADATA: ${{ steps.meta.outputs.json }}
         IMAGE_REPOSITORY: ${{ steps.prepare.outputs.image }}
       run: |
+        set -o pipefail
         tags="$(jq -ce '.tags | select(type == "array" and length > 0)' <<< "$METADATA")"
         jq -e --arg image "$IMAGE_REPOSITORY" 'all(.[]; type == "string" and startswith($image + ":"))' <<< "$tags" >/dev/null
         [[ "$TAG" == "$(jq -er '.[0]' <<< "$tags")" ]]
         image_id="$(docker inspect --format '{{.Id}}' "$TAG")"
         [[ "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]]
         digest=''
+        push_log="$RUNNER_TEMP/docker-push.log"
         while IFS= read -r target; do
           if [[ "$target" != "$TAG" ]]; then
             docker tag "$TAG" "$target"
           fi
           [[ "$(docker inspect --format '{{.Id}}' "$target")" == "$image_id" ]]
-          docker push "$target"
-          target_digest="$(docker buildx imagetools inspect "$target" --format '{{json .Manifest}}' | jq -er '.digest')"
-          [[ "$target_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          : > "$push_log"
+          docker push "$target" 2>&1 | tee "$push_log"
+          target_digest="$(sed -nE 's/.*digest: (sha256:[a-f0-9]{64}) size: [0-9]+.*/\1/p' "$push_log" | tail -n1)"
+          if [[ ! "$target_digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "::error::Could not read pushed digest for $target from docker push output." >&2
+            exit 1
+          fi
           if [[ -z "$digest" ]]; then
             digest="$target_digest"
-            remote_raw="$(docker buildx imagetools inspect "$IMAGE_REPOSITORY@$digest" --raw)"
-            remote_id="$(jq -r '.config.digest // empty' <<< "$remote_raw")"
-            if [[ -n "$remote_id" ]]; then
-              [[ "$remote_id" == "$image_id" ]]
-            else
-              # Multi-platform or attested pushes are OCI indexes with no top-level config.
-              jq -e '.manifests | type == "array" and length > 0' <<< "$remote_raw" >/dev/null
-            fi
-          else
-            [[ "$target_digest" == "$digest" ]]
+          elif [[ "$target_digest" != "$digest" ]]; then
+            echo "::error::Digest mismatch for $target: $target_digest vs $digest." >&2
+            exit 1
           fi
         done < <(jq -r '.[]' <<< "$tags")
+        docker buildx imagetools inspect "$IMAGE_REPOSITORY@$digest" >/dev/null
         echo "image=$IMAGE_REPOSITORY@$digest" >> "$GITHUB_OUTPUT"
         echo "digest=$digest" >> "$GITHUB_OUTPUT"
     - name: Record Docker Image Push Status
