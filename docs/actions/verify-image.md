@@ -31,6 +31,6 @@ None.
 
 ## Notes
 
-- Cosign is pinned to v3.0.5.
+- Cosign is installed by cosign-installer v4.1.4 (bundled cosign v3.1.5).
 - A wrong identity, commit, or ref fails the job. Do not relax these values to make a run pass.
 - Called by [promote-gitops](promote-gitops.md) before promotion.

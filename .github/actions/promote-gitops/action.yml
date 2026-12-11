@@ -61,9 +61,7 @@ runs:
       env:
         OPERATION: ${{ inputs.operation }}
       run: '[[ "$OPERATION" == promote || "$OPERATION" == rollback ]]'
-    - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac
-      with:
-        cosign-release: v3.0.5
+    - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
     - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
       with:
         registry: ${{ inputs.registry }}

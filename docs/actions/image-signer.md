@@ -35,5 +35,5 @@ None. Evidence is uploaded as `image-signing-evidence`.
 ## Notes
 
 - Needs `id-token: write` on the job for keyless signing.
-- Cosign is pinned to v3.0.5.
+- Cosign is installed by cosign-installer v4.1.4 (bundled cosign v3.1.5).
 - Sign only the digest reference, never a tag.
