@@ -46,6 +46,7 @@ jobs:
     with:
       version: ${{ needs.ci.outputs.version }}
       image: ${{ needs.ci.outputs.image }}
+      image-name: ${{ github.repository }}/simple-api
       source-revision: ${{ github.sha }}
       source-ref: ${{ github.ref }}
       deploy-target: gitops
