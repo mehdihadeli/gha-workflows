@@ -26,6 +26,7 @@ jobs:
       test-project: samples/sample-api/tests/SimpleApi.Tests/SimpleApi.Tests.csproj
       test-platform: vstest
       require-tests: true
+      image-name: ${{ github.repository }}/simple-api
       dockerfile: samples/sample-api/Dockerfile
       build-context: samples/sample-api
       iac-directory: samples/argo-gitops/charts/simple-api

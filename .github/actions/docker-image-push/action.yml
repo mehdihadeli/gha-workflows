@@ -102,8 +102,14 @@ runs:
           [[ "$target_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
           if [[ -z "$digest" ]]; then
             digest="$target_digest"
-            remote_id="$(docker buildx imagetools inspect "$IMAGE_REPOSITORY@$digest" --raw | jq -er '.config.digest')"
-            [[ "$remote_id" == "$image_id" ]]
+            remote_raw="$(docker buildx imagetools inspect "$IMAGE_REPOSITORY@$digest" --raw)"
+            remote_id="$(jq -r '.config.digest // empty' <<< "$remote_raw")"
+            if [[ -n "$remote_id" ]]; then
+              [[ "$remote_id" == "$image_id" ]]
+            else
+              # Multi-platform or attested pushes are OCI indexes with no top-level config.
+              jq -e '.manifests | type == "array" and length > 0' <<< "$remote_raw" >/dev/null
+            fi
           else
             [[ "$target_digest" == "$digest" ]]
           fi
