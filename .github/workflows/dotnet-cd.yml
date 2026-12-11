@@ -244,8 +244,9 @@ jobs:
     runs-on: ${{ inputs.runner }}
     environment: ${{ inputs.environment }}
     timeout-minutes: 15
+    # Job-level permissions cap the caller's token; the GitOps push needs contents: write.
     permissions:
-      contents: read
+      contents: write
       packages: read
       id-token: write
     outputs:
@@ -450,7 +451,7 @@ jobs:
     environment: ${{ inputs.environment }}
     timeout-minutes: 30
     permissions:
-      contents: read
+      contents: write
       packages: read
     outputs:
       status: ${{ steps.complete.outputs.status || steps.restore.outputs.status }}
